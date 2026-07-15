@@ -151,4 +151,11 @@ class ChatEngine:
             db.close()
 
 
-chat_engine = ChatEngine()
+chat_engine = None
+
+
+def get_chat_engine():
+    global chat_engine
+    if chat_engine is None:
+        chat_engine = ChatEngine()
+    return chat_engine
