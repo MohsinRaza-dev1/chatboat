@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI ChatBot — Intelligent Assistant</title>
+    <style>
+        :root {
+            --bg-primary: #0f0f14;
+            --bg-secondary: #1a1a24;
+            --bg-tertiary: #24243a;
+            --bg-input: #2a2a3e;
+            --text-primary: #e8e8f0;
+            --text-secondary: #9494b8;
+            --text-muted: #6b6b8a;
+            --accent: #7c5cfc;
+            --accent-hover: #9370ff;
+            --accent-glow: rgba(124,92,252,0.25);
+            --border: #2e2e44;
+            --danger: #ff4d6a;
+            --success: #34d399;
+            --user-bubble: #7c5cfc;
+            --ai-bubble: #24243a;
+            --sidebar-width: 280px;
+            --radius: 12px;
+            --radius-sm: 8px;
+            --transition: 0.2s ease;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+        }
+
+        .auth-container {
+            display: flex; align-items: center; justify-content: center;
+            width: 100%; height: 100vh;
+            background: radial-gradient(ellipse at 50% 0%, rgba(242, 242, 250, 0.87) 0%, transparent 60%), var(--bg-primary);
+        }
+        .auth-card {
+            background: var(--bg-secondary); border: 1px solid var(--border);
+            border-radius: 20px; padding: 48px 40px; width: 440px;
+            box-shadow: 0 24px 80px rgba(0,0,0,0.5);
+        }
+        .auth-card .logo { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+        .auth-card .logo-icon {
+            width: 42px; height: 42px; border-radius: var(--radius-sm);
+            background: linear-gradient(135deg, var(--accent), #ebebed);
+            display: flex; align-items: center; justify-content: center; font-size: 20px;
+        }
+        .auth-card .logo-text { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; }
+        .auth-card .subtitle { color: var(--text-muted); font-size: 14px; margin-bottom: 32px; }
+        .auth-card .form-group { margin-bottom: 18px; }
+        .auth-card label {
+            display: block; font-size: 13px; font-weight: 500; color: var(--text-secondary);
+            margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .auth-card input {
+            width: 100%; padding: 12px 16px; background: var(--bg-input);
+            border: 1px solid var(--border); border-radius: var(--radius-sm);
+            color: var(--text-primary); font-size: 14px; transition: var(--transition); outline: none;
+        }
+        .auth-card input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+        .auth-card .btn {
+            width: 100%; padding: 13px; border: none; border-radius: var(--radius-sm);
+            font-size: 15px; font-weight: 600; cursor: pointer; transition: var(--transition); margin-top: 4px;
+        }
+        .btn-primary { background: var(--accent); color: #fff; }
+        .btn-primary:hover { background: var(--accent-hover); }
+        .auth-card .switch-text {
+            text-align: center; margin-top: 20px; font-size: 13px; color: var(--text-muted);
+        }
+        .auth-card .switch-text a { color: var(--accent-hover); cursor: pointer; text-decoration: none; font-weight: 500; }
+        .auth-card .switch-text a:hover { text-decoration: underline; }
+        .auth-card .error-msg { color: var(--danger); font-size: 13px; margin-top: 10px; text-align: center; display: none; }
+        .hidden { display: none !important; }
+
+        .chat-layout { display: flex; width: 100%; height: 100vh; }
+        .sidebar {
+            width: var(--sidebar-width); background: var(--bg-secondary);
+            border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0;
+        }
+        .sidebar-header { padding: 20px; border-bottom: 1px solid var(--border); }
+        .sidebar-header .logo { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+        .sidebar-header .logo-icon {
+            width: 34px; height: 34px; border-radius: var(--radius-sm);
+            background: linear-gradient(135deg, var(--accent), #5b3cfc);
+            display: flex; align-items: center; justify-content: center; font-size: 17px;
+        }
+        .sidebar-header .logo-text { font-weight: 700; font-size: 17px; letter-spacing: -0.2px; }
+        .btn-new-chat {
+            width: 100%; padding: 11px; border: 1px solid var(--border); background: var(--bg-tertiary);
+            color: var(--text-primary); border-radius: var(--radius-sm); font-size: 14px; cursor: pointer;
+            transition: var(--transition); display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .btn-new-chat:hover { background: var(--bg-input); border-color: var(--accent); }
+
+        .sidebar-sessions {
+            flex: 1; overflow-y: auto; padding: 8px;
+        }
+        .sidebar-sessions::-webkit-scrollbar { width: 4px; }
+        .sidebar-sessions::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+        .session-item {
+            padding: 10px 12px; border-radius: var(--radius-sm); cursor: pointer;
+            font-size: 13px; color: var(--text-secondary); margin-bottom: 2px;
+            transition: var(--transition); display: flex; align-items: center; justify-content: space-between;
+        }
+        .session-item:hover { background: var(--bg-tertiary); }
+        .session-item.active { background: var(--bg-tertiary); color: var(--text-primary); }
+        .session-item .session-title {
+            flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        .session-item .session-delete {
+            opacity: 0; background: none; border: none; color: var(--text-muted);
+            cursor: pointer; font-size: 14px; padding: 2px 4px; transition: var(--transition);
+        }
+        .session-item:hover .session-delete { opacity: 1; }
+        .session-item .session-delete:hover { color: var(--danger); }
+
+        .sidebar-user {
+            padding: 16px 20px; border-top: 1px solid var(--border); margin-top: auto;
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .sidebar-user .user-info { font-size: 13px; color: var(--text-secondary); }
+        .sidebar-user .user-info strong { display: block; color: var(--text-primary); font-size: 14px; }
+        .sidebar-user .btn-logout {
+            background: transparent; border: 1px solid var(--border); color: var(--text-muted);
+            padding: 6px 12px; border-radius: var(--radius-sm); cursor: pointer; font-size: 12px; transition: var(--transition);
+        }
+        .sidebar-user .btn-logout:hover { border-color: var(--danger); color: var(--danger); }
+
+        .main-area { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+        .chat-messages {
+            flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 16px;
+        }
+        .chat-messages::-webkit-scrollbar { width: 6px; }
+        .chat-messages::-webkit-scrollbar-track { background: transparent; }
+        .chat-messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+        .welcome-state {
+            flex: 1; display: flex; align-items: center; justify-content: center;
+            flex-direction: column; gap: 12px; color: var(--text-muted);
+        }
+        .welcome-state .welcome-icon {
+            width: 64px; height: 64px; border-radius: 20px;
+            background: linear-gradient(135deg, var(--accent), #5b3cfc);
+            display: flex; align-items: center; justify-content: center; font-size: 30px;
+        }
+        .welcome-state h2 { font-size: 20px; color: var(--text-primary); margin-top: 8px; }
+
+        .message { display: flex; gap: 12px; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .message.user { flex-direction: row-reverse; }
+        .message .avatar {
+            width: 34px; height: 34px; border-radius: var(--radius-sm); display: flex;
+            align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0;
+        }
+        .message.ai .avatar { background: var(--bg-tertiary); }
+        .message.user .avatar { background: var(--user-bubble); }
+        .message .bubble {
+            max-width: 70%; padding: 12px 16px; border-radius: 16px; font-size: 14px;
+            line-height: 1.65; word-wrap: break-word; white-space: pre-wrap;
+        }
+        .message.ai .bubble { background: var(--ai-bubble); border: 1px solid var(--border); border-top-left-radius: 4px; }
+        .message.user .bubble { background: var(--user-bubble); border-top-right-radius: 4px; }
+        .typing-indicator { display: flex; gap: 5px; padding: 4px 0; }
+        .typing-indicator span {
+            width: 7px; height: 7px; background: var(--text-muted); border-radius: 50%;
+            animation: bounce 1.4s infinite both;
+        }
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes bounce {
+            0%,80%,100% { transform: scale(0.6); opacity: 0.4; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+
+        .chat-input-area { padding: 16px 24px 20px; border-top: 1px solid var(--border); }
+        .input-wrapper {
+            display: flex; gap: 10px; background: var(--bg-input); border: 1px solid var(--border);
+            border-radius: var(--radius); padding: 6px 6px 6px 18px; transition: var(--transition);
+        }
+        .input-wrapper:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+        .input-wrapper input {
+            flex: 1; background: transparent; border: none; outline: none;
+            color: var(--text-primary); font-size: 14px; padding: 8px 0;
+        }
+        .input-wrapper input::placeholder { color: var(--text-muted); }
+        .btn-send {
+            width: 40px; height: 40px; border-radius: var(--radius-sm); border: none;
+            background: var(--accent); color: #fff; cursor: pointer; display: flex;
+            align-items: center; justify-content: center; font-size: 18px; transition: var(--transition); flex-shrink: 0;
+        }
+        .btn-send:hover { background: var(--accent-hover); }
+        .btn-send:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        .toast {
+            position: fixed; top: 20px; right: 20px; background: var(--bg-tertiary);
+            border: 1px solid var(--border); padding: 14px 20px; border-radius: var(--radius-sm);
+            font-size: 13px; color: var(--text-primary); z-index: 9999;
+            animation: slideIn 0.3s ease; box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+        }
+        .toast.error { border-color: var(--danger); }
+        .toast.success { border-color: var(--success); }
+        @keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+    </style>
+</head>
+<body>
+
+<!-- AUTH SCREEN -->
+<div id="authScreen" class="auth-container">
+    <div class="auth-card" id="loginCard">
+        <div class="logo">
+            <div class="logo-icon">✦</div>
+            <div class="logo-text">AI ChatBot</div>
+        </div>
+        <div class="subtitle">Sign in to your account</div>
+        <div class="form-group"><label>Username</label><input type="text" id="loginUsername" placeholder="Enter your username" autocomplete="username"></div>
+        <div class="form-group"><label>Password</label><input type="password" id="loginPassword" placeholder="Enter your password" autocomplete="current-password"></div>
+        <div class="error-msg" id="loginError"></div>
+        <button class="btn btn-primary" onclick="handleLogin()">Sign In</button>
+        <div class="switch-text">Don't have an account? <a onclick="showRegister()">Create one</a></div>
+    </div>
+    <div class="auth-card hidden" id="registerCard">
+        <div class="logo"><div class="logo-icon">✦</div><div class="logo-text">AI ChatBot</div></div>
+        <div class="subtitle">Create your account</div>
+        <div class="form-group"><label>Username</label><input type="text" id="regUsername" placeholder="Choose a username"></div>
+        <div class="form-group"><label>Email</label><input type="email" id="regEmail" placeholder="your@email.com"></div>
+        <div class="form-group"><label>Password</label><input type="password" id="regPassword" placeholder="Create a password"></div>
+        <div class="error-msg" id="registerError"></div>
+        <button class="btn btn-primary" onclick="handleRegister()">Create Account</button>
+        <div class="switch-text">Already have an account? <a onclick="showLogin()">Sign in</a></div>
+    </div>
+</div>
+
+<!-- CHAT SCREEN -->
+<div id="chatScreen" class="chat-layout hidden">
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="logo"><div class="logo-icon">✦</div><div class="logo-text">AI ChatBot</div></div>
+            <button class="btn-new-chat" onclick="startNewChat()"><span>+</span> New Conversation</button>
+        </div>
+        <div class="sidebar-sessions" id="sessionList"></div>
+        <div class="sidebar-user">
+            <div class="user-info"><strong id="displayUsername"></strong>Active session</div>
+            <button class="btn-logout" onclick="handleLogout()">Logout</button>
+        </div>
+    </aside>
+    <main class="main-area">
+        <div class="chat-messages" id="chatMessages">
+            <div class="welcome-state" id="welcomeState">
+                <div class="welcome-icon">✦</div>
+                <h2>How can I help you today?</h2>
+                <p style="color:var(--text-muted);font-size:14px;">Start a conversation with the AI assistant</p>
+            </div>
+        </div>
+        <div class="chat-input-area">
+            <div class="input-wrapper">
+                <input type="text" id="chatInput" placeholder="Type your message..." autocomplete="off" onkeydown="if(event.key==='Enter') sendMessage()">
+                <button class="btn-send" id="sendBtn" onclick="sendMessage()">➤</button>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+    const API = window.location.origin;
+    let token = localStorage.getItem('chatbot_token');
+    let username = localStorage.getItem('chatbot_username');
+    let sessionId = localStorage.getItem('chatbot_session') || '';
+    let activeSessionId = sessionId;
+
+    function showRegister() {
+        document.getElementById('loginCard').classList.add('hidden');
+        document.getElementById('registerCard').classList.remove('hidden');
+        document.getElementById('loginError').style.display = 'none';
+        document.getElementById('registerError').style.display = 'none';
+    }
+    function showLogin() {
+        document.getElementById('registerCard').classList.add('hidden');
+        document.getElementById('loginCard').classList.remove('hidden');
+        document.getElementById('loginError').style.display = 'none';
+        document.getElementById('registerError').style.display = 'none';
+    }
+
+    async function apiFetch(path, options = {}) {
+        const headers = { ...options.headers, 'Authorization': `Bearer ${token}` };
+        const res = await fetch(`${API}${path}`, { ...options, headers });
+        if (res.status === 401) { handleLogout(); throw new Error('Unauthorized'); }
+        return res;
+    }
+
+    async function handleLogin() {
+        const u = document.getElementById('loginUsername').value.trim();
+        const p = document.getElementById('loginPassword').value;
+        const err = document.getElementById('loginError');
+        if (!u || !p) { err.textContent = 'All fields are required.'; err.style.display = 'block'; return; }
+        try {
+            const res = await fetch(`${API}/api/auth/login`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: u, password: p })
+            });
+            const data = await res.json();
+            if (!res.ok) { err.textContent = data.detail || 'Login failed'; err.style.display = 'block'; return; }
+            token = data.access_token; username = data.username;
+            localStorage.setItem('chatbot_token', token);
+            localStorage.setItem('chatbot_username', username);
+            enterChat();
+        } catch (e) { err.textContent = 'Network error. Try again.'; err.style.display = 'block'; }
+    }
+
+    async function handleRegister() {
+        const u = document.getElementById('regUsername').value.trim();
+        const e = document.getElementById('regEmail').value.trim();
+        const p = document.getElementById('regPassword').value;
+        const err = document.getElementById('registerError');
+        if (!u || !e || !p) { err.textContent = 'All fields are required.'; err.style.display = 'block'; return; }
+        try {
+            const res = await fetch(`${API}/api/auth/register`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: u, email: e, password: p })
+            });
+            const data = await res.json();
+            if (!res.ok) { err.textContent = data.detail || 'Registration failed'; err.style.display = 'block'; return; }
+            token = data.access_token; username = data.username;
+            localStorage.setItem('chatbot_token', token);
+            localStorage.setItem('chatbot_username', username);
+            enterChat();
+        } catch (e) { err.textContent = 'Network error. Try again.'; err.style.display = 'block'; }
+    }
+
+    function handleLogout() {
+        localStorage.removeItem('chatbot_token');
+        localStorage.removeItem('chatbot_username');
+        localStorage.removeItem('chatbot_session');
+        token = null; username = null; sessionId = ''; activeSessionId = '';
+        document.getElementById('chatScreen').classList.add('hidden');
+        document.getElementById('authScreen').classList.remove('hidden');
+        ['loginUsername','loginPassword','regUsername','regEmail','regPassword'].forEach(id => document.getElementById(id).value = '');
+        resetChatView();
+    }
+
+    function resetChatView() {
+        document.getElementById('chatMessages').innerHTML = `<div class="welcome-state" id="welcomeState">
+            <div class="welcome-icon">✦</div><h2>How can I help you today?</h2>
+            <p style="color:var(--text-muted);font-size:14px;">Start a conversation with the AI assistant</p></div>`;
+        document.getElementById('sessionList').innerHTML = '';
+    }
+
+    async function enterChat() {
+        document.getElementById('authScreen').classList.add('hidden');
+        document.getElementById('chatScreen').classList.remove('hidden');
+        document.getElementById('displayUsername').textContent = username;
+        document.getElementById('chatInput').focus();
+        await loadSessions();
+        if (activeSessionId) {
+            await loadSessionHistory(activeSessionId);
+        }
+    }
+
+    async function loadSessions() {
+        try {
+            const res = await apiFetch('/api/chat/sessions');
+            const data = await res.json();
+            renderSessionList(data.sessions);
+        } catch (e) { console.error('Failed to load sessions', e); }
+    }
+
+    function renderSessionList(sessions) {
+        const container = document.getElementById('sessionList');
+        container.innerHTML = sessions.map(s => `
+            <div class="session-item ${s.session_id === activeSessionId ? 'active' : ''}" data-sid="${s.session_id}">
+                <span class="session-title" onclick="switchSession('${s.session_id}')">${escapeAttr(s.title)}</span>
+                <button class="session-delete" onclick="event.stopPropagation();deleteSession('${s.session_id}')">&times;</button>
+            </div>
+        `).join('');
+    }
+
+    function escapeAttr(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    async function switchSession(sid) {
+        if (sid === activeSessionId) return;
+        activeSessionId = sid;
+        sessionId = sid;
+        localStorage.setItem('chatbot_session', sid);
+        await loadSessionHistory(sid);
+        await loadSessions();
+    }
+
+    async function loadSessionHistory(sid) {
+        try {
+            const res = await apiFetch(`/api/chat/history/${sid}`);
+            const data = await res.json();
+            const container = document.getElementById('chatMessages');
+            container.innerHTML = '';
+            if (data.messages.length === 0) {
+                container.innerHTML = `<div class="welcome-state" id="welcomeState">
+                    <div class="welcome-icon">✦</div><h2>How can I help you today?</h2>
+                    <p style="color:var(--text-muted);font-size:14px;">Start a conversation with the AI assistant</p></div>`;
+            } else {
+                data.messages.forEach(m => addMessage(m.role, m.content));
+            }
+        } catch (e) { console.error('Failed to load history', e); }
+    }
+
+    async function deleteSession(sid) {
+        if (!confirm('Delete this conversation?')) return;
+        try {
+            await apiFetch(`/api/chat/session/${sid}`, { method: 'DELETE' });
+            if (sid === activeSessionId) {
+                activeSessionId = '';
+                sessionId = '';
+                localStorage.removeItem('chatbot_session');
+                resetChatView();
+            }
+            await loadSessions();
+        } catch (e) { showToast('Failed to delete session', 'error'); }
+    }
+
+    async function startNewChat() {
+        try {
+            const res = await apiFetch('/api/chat/new-session');
+            const data = await res.json();
+            activeSessionId = data.session_id;
+            sessionId = data.session_id;
+            localStorage.setItem('chatbot_session', sessionId);
+            resetChatView();
+            await loadSessions();
+            document.getElementById('chatInput').focus();
+        } catch (e) { showToast('Failed to start new chat', 'error'); }
+    }
+
+    function showToast(msg, type) {
+        const t = document.createElement('div');
+        t.className = `toast ${type || ''}`;
+        t.textContent = msg;
+        document.body.appendChild(t);
+        setTimeout(() => t.remove(), 3000);
+    }
+
+    function addMessage(role, content) {
+        const w = document.getElementById('welcomeState');
+        if (w) w.remove();
+        const container = document.getElementById('chatMessages');
+        const div = document.createElement('div');
+        div.className = `message ${role}`;
+        div.innerHTML = `<div class="avatar">${role === 'user' ? '👤' : '✦'}</div><div class="bubble">${escapeAttr(content)}</div>`;
+        container.appendChild(div);
+        container.scrollTop = container.scrollHeight;
+    }
+
+    function showTyping() {
+        const container = document.getElementById('chatMessages');
+        const div = document.createElement('div');
+        div.className = 'message ai'; div.id = 'typingMessage';
+        div.innerHTML = `<div class="avatar">✦</div><div class="bubble"><div class="typing-indicator"><span></span><span></span><span></span></div></div>`;
+        container.appendChild(div);
+        container.scrollTop = container.scrollHeight;
+    }
+
+    function hideTyping() { const el = document.getElementById('typingMessage'); if (el) el.remove(); }
+
+    async function sendMessage() {
+        const input = document.getElementById('chatInput');
+        const btn = document.getElementById('sendBtn');
+        const message = input.value.trim();
+        if (!message) return;
+        input.value = ''; btn.disabled = true;
+        addMessage('user', message); showTyping();
+        try {
+            const res = await apiFetch('/api/chat/send', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message, session_id: sessionId })
+            });
+            const data = await res.json();
+            sessionId = data.session_id;
+            if (!activeSessionId) {
+                activeSessionId = sessionId;
+                localStorage.setItem('chatbot_session', sessionId);
+            }
+            hideTyping(); addMessage('ai', data.response);
+            await loadSessions();
+        } catch (e) {
+            hideTyping(); addMessage('ai', 'Sorry, something went wrong. Please try again.');
+            console.error(e);
+        } finally { btn.disabled = false; input.focus(); }
+    }
+
+    if (token) {
+        (async () => {
+            try {
+                const res = await apiFetch('/api/chat/sessions');
+                if (!res.ok) throw new Error();
+                enterChat();
+            } catch { handleLogout(); }
+        })();
+    }
+</script>
+</body>
+</html>
